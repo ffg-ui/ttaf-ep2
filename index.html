@@ -3,224 +3,228 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TTAF EP2 HLS Audio Test</title>
+  <title>TTAF Ep 2</title>
   <style>
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: #000;
-      overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    * {
+      box-sizing: border-box;
     }
+
+    body {
+      margin: 0;
+      background: #000;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
     .wrap {
       position: relative;
       width: 100%;
-      height: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      background: #000;
     }
+
     video {
-      width: 100%;
-      height: 100%;
-    }
-    .audio-btn {
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      z-index: 9999;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      background: #141414;
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 13px;
-      opacity: 1;
-    }
-    .audio-btn:hover {
-      background: #242424;
-    }
-    .audio-menu {
-      position: absolute;
-      top: 54px;
-      right: 14px;
-      z-index: 10000;
-      display: none;
-      flex-direction: column;
-      gap: 2px;
-      max-height: 70vh;
-      min-width: 230px;
-      overflow-y: auto;
-      background: #141414;
-      border: 1px solid rgba(255, 255, 255, 0.3);
-      border-radius: 8px;
-      padding: 6px;
-      opacity: 1;
-    }
-    .audio-menu.open {
-      display: flex;
-    }
-    .audio-option {
       display: block;
       width: 100%;
-      min-height: 34px;
-      background: #1d1d1d;
-      color: #ffffff;
+      height: auto;
+      max-height: 100vh;
+    }
+
+    .ctrl-btn {
+      position: absolute;
+      bottom: 54px;
+      z-index: 20;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(30, 30, 30, 0.95);
+    }
+
+    #audioBtn {
+      right: 14px;
+    }
+
+    #fsBtn {
+      right: 84px;
+    }
+
+    #audioMenu {
+      display: none;
+      position: absolute;
+      bottom: 92px;
+      right: 14px;
+      z-index: 30;
+      max-height: 260px;
+      overflow-y: auto;
+      min-width: 190px;
+      padding: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      background: rgba(15, 15, 15, 0.95);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    #audioMenu.open {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    #audioMenu button {
+      padding: 6px 10px;
       border: none;
       border-radius: 5px;
-      padding: 8px 10px;
+      background: transparent;
+      color: #fff;
       text-align: left;
-      cursor: pointer;
       font-size: 13px;
-      line-height: 1.2;
-      opacity: 1;
+      cursor: pointer;
     }
-    .audio-option:hover {
-      background: #2e2e2e;
+
+    #audioMenu button:hover {
+      background: rgba(255, 255, 255, 0.14);
     }
-    .audio-option.active {
-      background: #0a84ff;
-      color: #ffffff;
-      font-weight: 600;
+
+    #audioMenu button.active {
+      background: #2563eb;
+      font-weight: bold;
     }
-    .audio-empty {
-      color: #cccccc;
-      padding: 8px 10px;
-      font-size: 12px;
+
+    .wrap:fullscreen,
+    .wrap:-webkit-full-screen {
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      background: #000;
+    }
+
+    .wrap:fullscreen video,
+    .wrap:-webkit-full-screen video {
+      width: 100%;
+      height: 100%;
+      max-height: 100vh;
+      object-fit: contain;
+    }
+
+    .wrap:fullscreen .ctrl-btn,
+    .wrap:fullscreen #audioMenu,
+    .wrap:-webkit-full-screen .ctrl-btn,
+    .wrap:-webkit-full-screen #audioMenu {
+      z-index: 2147483647;
     }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
 </head>
 <body>
   <div class="wrap">
-    <button id="audioBtn" class="audio-btn" type="button">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
-        <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3z"></path>
-        <path d="M3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
-      </svg>
-      <span id="audioLabel">Audio</span>
-    </button>
-    <div id="audioMenu" class="audio-menu"></div>
-
-    <video id="video" controls playsinline crossorigin="anonymous">
-      <track label="English" kind="subtitles" srclang="en" src="hls/subs-en.vtt" default />
-      <track label="Português" kind="subtitles" srclang="pt" src="hls/subs-pt.vtt" />
-      <track label="Русский" kind="subtitles" srclang="ru" src="hls/subs-ru.vtt" />
-    </video>
+    <video id="video" controls playsinline preload="metadata"></video>
+    <button id="fsBtn" class="ctrl-btn" type="button">Fullscreen</button>
+    <button id="audioBtn" class="ctrl-btn" type="button">Audio</button>
+    <div id="audioMenu"></div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <script>
+    const wrap = document.querySelector('.wrap');
     const video = document.getElementById('video');
     const audioBtn = document.getElementById('audioBtn');
     const audioMenu = document.getElementById('audioMenu');
-    const audioLabel = document.getElementById('audioLabel');
+    const fsBtn = document.getElementById('fsBtn');
+    const masterUrl = 'hls/master.m3u8';
 
-    const TRACK_LABELS_BY_INDEX = [
-      'English',
-      'Español',
-      'Français',
-      'Deutsch',
-      'العربية',
-      'हिन्दी',
-      'Hrvatski',
-      'Magyar',
-      'Italiano',
-      '한국어',
-      'Português (Brazil)',
-      'Română',
-      'Русский — CORWN',
-      'Русский — The Kitchen',
-      'Српски / Srpski',
-      'Türkçe',
-      'Українська',
-      '简体中文'
-    ];
+    function renderAudioTracks(hls) {
+      audioMenu.innerHTML = '';
 
-    function getTrackLabel(track, idx) {
-      if (TRACK_LABELS_BY_INDEX[idx]) {
-        return TRACK_LABELS_BY_INDEX[idx];
+      if (!hls.audioTracks || hls.audioTracks.length === 0) {
+        const empty = document.createElement('div');
+        empty.textContent = 'No alternate audio tracks found';
+        empty.style.padding = '6px 10px';
+        empty.style.fontSize = '12px';
+        audioMenu.appendChild(empty);
+        return;
       }
-      if (track && track.name && !/^audio(_\d+)?$/i.test(track.name.trim())) {
-        return track.name;
-      }
-      return track?.lang || `Track ${idx + 1}`;
+
+      hls.audioTracks.forEach((track, index) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.textContent = track.name || track.lang || `Audio ${index + 1}`;
+
+        if (index === hls.audioTrack) {
+          item.classList.add('active');
+        }
+
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          hls.audioTrack = index;
+          audioMenu.querySelectorAll('button').forEach((btn, i) => {
+            btn.classList.toggle('active', i === index);
+          });
+          audioMenu.classList.remove('open');
+        });
+
+        audioMenu.appendChild(item);
+      });
     }
 
     audioBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       audioMenu.classList.toggle('open');
     });
-    document.addEventListener('click', () => audioMenu.classList.remove('open'));
 
-    function buildMenu(hls) {
-      const tracks = hls.audioTracks || [];
-      audioMenu.innerHTML = '';
+    document.addEventListener('click', () => {
+      audioMenu.classList.remove('open');
+    });
 
-      if (tracks.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'audio-empty';
-        empty.textContent = 'No HLS audio tracks found in master.m3u8';
-        audioMenu.appendChild(empty);
-        audioLabel.textContent = 'Audio (0)';
-        return;
+    function isContainerFullscreen() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    fsBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      try {
+        if (!isContainerFullscreen()) {
+          if (wrap.requestFullscreen) {
+            await wrap.requestFullscreen();
+          } else if (wrap.webkitRequestFullscreen) {
+            wrap.webkitRequestFullscreen();
+          } else if (video.webkitEnterFullscreen) {
+            video.webkitEnterFullscreen();
+          }
+        } else if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (err) {
+        console.warn('Fullscreen error:', err);
       }
+    });
 
-      tracks.forEach((t, idx) => {
-        const name = getTrackLabel(t, idx);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'audio-option' + (idx === hls.audioTrack ? ' active' : '');
-        btn.textContent = name;
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          hls.audioTrack = idx;
-          audioLabel.textContent = name;
-          audioMenu.querySelectorAll('.audio-option').forEach((el, i) => {
-            el.classList.toggle('active', i === idx);
-          });
-          audioMenu.classList.remove('open');
-        });
-        audioMenu.appendChild(btn);
-        if (idx === hls.audioTrack) audioLabel.textContent = name;
+    if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      // iOS / Safari native HLS
+      video.src = masterUrl;
+    } else if (window.Hls && Hls.isSupported()) {
+      // Edge / Chrome / Firefox via hls.js
+      const hls = new Hls();
+      hls.loadSource(masterUrl);
+      hls.attachMedia(video);
+
+      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+        renderAudioTracks(hls);
       });
-    }
 
-    function initPlayer() {
-      if (window.Hls && window.Hls.isSupported()) {
-        const hls = new window.Hls({ debug: false });
-        window.debugHls = hls;
-
-        hls.loadSource('hls/master.m3u8');
-        hls.attachMedia(video);
-
-        hls.on(window.Hls.Events.MANIFEST_PARSED, () => buildMenu(hls));
-        hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, () => buildMenu(hls));
-        hls.on(window.Hls.Events.AUDIO_TRACK_SWITCHED, (_, data) => {
-          const t = hls.audioTracks?.[data.id];
-          audioLabel.textContent = getTrackLabel(t, data.id);
-          audioMenu.querySelectorAll('.audio-option').forEach((el, i) => {
-            el.classList.toggle('active', i === data.id);
-          });
-        });
-        hls.on(window.Hls.Events.ERROR, (_, data) => {
-          console.error('HLS Error:', data.type, data.details, data);
-        });
-      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = 'hls/master.m3u8';
-        audioLabel.textContent = 'Native HLS';
-      } else {
-        console.error('HLS is not supported in this browser.');
-      }
-    }
-
-    if (window.Hls) {
-      initPlayer();
+      hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
+        renderAudioTracks(hls);
+      });
     } else {
-      window.addEventListener('load', initPlayer);
+      console.error('HLS is not supported in this browser.');
     }
   </script>
 </body>
