@@ -64,7 +64,7 @@
       z-index: 30;
       max-height: 260px;
       overflow-y: auto;
-      min-width: 190px;
+      min-width: 210px;
       padding: 6px;
       border: 1px solid rgba(255, 255, 255, 0.25);
       border-radius: 8px;
@@ -99,7 +99,11 @@
     }
 
     .wrap:fullscreen,
-    .wrap:-webkit-full-screen {
+    .wrap:-webkit-full-screen,
+    .wrap.expanded-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
       width: 100vw;
       height: 100vh;
       max-width: none;
@@ -107,7 +111,8 @@
     }
 
     .wrap:fullscreen video,
-    .wrap:-webkit-full-screen video {
+    .wrap:-webkit-full-screen video,
+    .wrap.expanded-fallback video {
       width: 100%;
       height: 100%;
       max-height: 100vh;
@@ -117,7 +122,9 @@
     .wrap:fullscreen .ctrl-btn,
     .wrap:fullscreen #audioMenu,
     .wrap:-webkit-full-screen .ctrl-btn,
-    .wrap:-webkit-full-screen #audioMenu {
+    .wrap:-webkit-full-screen #audioMenu,
+    .wrap.expanded-fallback .ctrl-btn,
+    .wrap.expanded-fallback #audioMenu {
       z-index: 2147483647;
     }
   </style>
@@ -130,7 +137,7 @@
     <div id="audioMenu"></div>
   </div>
 
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <script src="hls.min.js" onerror="console.error('Failed to load local hls.min.js')"></script>
   <script>
     const wrap = document.querySelector('.wrap');
     const video = document.getElementById('video');
@@ -139,19 +146,22 @@
     const fsBtn = document.getElementById('fsBtn');
     const masterUrl = 'hls/master.m3u8';
 
+    let isExpandedFallback = false;
+
     function renderAudioTracks(hls) {
       audioMenu.innerHTML = '';
+      const tracks = hls.audioTracks || [];
 
-      if (!hls.audioTracks || hls.audioTracks.length === 0) {
+      if (!tracks.length) {
         const empty = document.createElement('div');
-        empty.textContent = 'No alternate audio tracks found';
+        empty.textContent = 'No audio tracks available';
         empty.style.padding = '6px 10px';
         empty.style.fontSize = '12px';
         audioMenu.appendChild(empty);
         return;
       }
 
-      hls.audioTracks.forEach((track, index) => {
+      tracks.forEach((track, index) => {
         const item = document.createElement('button');
         item.type = 'button';
         item.textContent = track.name || track.lang || `Audio ${index + 1}`;
@@ -163,9 +173,7 @@
         item.addEventListener('click', (e) => {
           e.stopPropagation();
           hls.audioTrack = index;
-          audioMenu.querySelectorAll('button').forEach((btn, i) => {
-            btn.classList.toggle('active', i === index);
-          });
+          renderAudioTracks(hls);
           audioMenu.classList.remove('open');
         });
 
@@ -186,16 +194,34 @@
       return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
     }
 
+    function toggleExpandedFallback() {
+      isExpandedFallback = !isExpandedFallback;
+      wrap.classList.toggle('expanded-fallback', isExpandedFallback);
+    }
+
     fsBtn.addEventListener('click', async (e) => {
       e.stopPropagation();
+
+      if (isExpandedFallback) {
+        toggleExpandedFallback();
+        return;
+      }
+
+      const canUseFullscreenApi =
+        Boolean(wrap.requestFullscreen || wrap.webkitRequestFullscreen) &&
+        document.fullscreenEnabled !== false;
+
+      if (!canUseFullscreenApi) {
+        toggleExpandedFallback();
+        return;
+      }
+
       try {
         if (!isContainerFullscreen()) {
           if (wrap.requestFullscreen) {
             await wrap.requestFullscreen();
           } else if (wrap.webkitRequestFullscreen) {
             wrap.webkitRequestFullscreen();
-          } else if (video.webkitEnterFullscreen) {
-            video.webkitEnterFullscreen();
           }
         } else if (document.exitFullscreen) {
           await document.exitFullscreen();
@@ -203,28 +229,34 @@
           document.webkitExitFullscreen();
         }
       } catch (err) {
-        console.warn('Fullscreen error:', err);
+        toggleExpandedFallback();
       }
     });
 
     if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      // iOS / Safari native HLS
       video.src = masterUrl;
     } else if (window.Hls && Hls.isSupported()) {
-      // Edge / Chrome / Firefox via hls.js
       const hls = new Hls();
       hls.loadSource(masterUrl);
       hls.attachMedia(video);
 
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
-        renderAudioTracks(hls);
-      });
+      const syncTracks = () => renderAudioTracks(hls);
+      hls.on(Hls.Events.MANIFEST_PARSED, syncTracks);
+      hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncTracks);
+      hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, syncTracks);
 
-      hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
-        renderAudioTracks(hls);
+      hls.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          console.error('Fatal HLS error:', data.type, data.details);
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            hls.startLoad();
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            hls.recoverMediaError();
+          }
+        }
       });
     } else {
-      console.error('HLS is not supported in this browser.');
+      console.error('HLS is not supported or hls.min.js did not load.');
     }
   </script>
 </body>
