@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TTAF Ep 2</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: #000;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+
+    .wrap {
+      position: relative;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      background: #000;
+    }
+
+    video {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 100vh;
+    }
+
+    .ctrl-btn {
+      position: absolute;
+      bottom: 54px;
+      z-index: 20;
+      padding: 6px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(30, 30, 30, 0.95);
+    }
+
+    #audioBtn {
+      right: 14px;
+    }
+
+    #fsBtn {
+      right: 84px;
+    }
+
+    #audioMenu {
+      display: none;
+      position: absolute;
+      bottom: 92px;
+      right: 14px;
+      z-index: 30;
+      max-height: 260px;
+      overflow-y: auto;
+      min-width: 210px;
+      padding: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 8px;
+      background: rgba(15, 15, 15, 0.95);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+    }
+
+    #audioMenu.open {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    #audioMenu button {
+      padding: 6px 10px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: #fff;
+      text-align: left;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    #audioMenu button:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    #audioMenu button.active {
+      background: #2563eb;
+      font-weight: bold;
+    }
+
+    .wrap:fullscreen,
+    .wrap:-webkit-full-screen,
+    .wrap.expanded-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      background: #000;
+    }
+
+    .wrap:fullscreen video,
+    .wrap:-webkit-full-screen video,
+    .wrap.expanded-fallback video {
+      width: 100%;
+      height: 100%;
+      max-height: 100vh;
+      object-fit: contain;
+    }
+
+    .wrap:fullscreen .ctrl-btn,
+    .wrap:fullscreen #audioMenu,
+    .wrap:-webkit-full-screen .ctrl-btn,
+    .wrap:-webkit-full-screen #audioMenu,
+    .wrap.expanded-fallback .ctrl-btn,
+    .wrap.expanded-fallback #audioMenu {
+      z-index: 2147483647;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <video id="video" controls playsinline preload="metadata"></video>
+    <button id="fsBtn" class="ctrl-btn" type="button">Fullscreen</button>
+    <button id="audioBtn" class="ctrl-btn" type="button">Audio</button>
+    <div id="audioMenu"></div>
+  </div>
+
+  <script src="hls.min.js" onerror="console.error('Failed to load local hls.min.js')"></script>
+  <script>
+    const wrap = document.querySelector('.wrap');
+    const video = document.getElementById('video');
+    const audioBtn = document.getElementById('audioBtn');
+    const audioMenu = document.getElementById('audioMenu');
+    const fsBtn = document.getElementById('fsBtn');
+    const masterUrl = 'hls/master.m3u8';
+
+    let playbackMode = 'none';
+    let hlsInstance = null;
+    let isExpandedFallback = false;
+
+    function renderHlsAudioTracks(hls) {
+      audioMenu.innerHTML = '';
+      const tracks = hls.audioTracks || [];
+
+      if (!tracks.length) {
+        const empty = document.createElement('div');
+        empty.textContent = 'No audio tracks available';
+        empty.style.padding = '6px 10px';
+        empty.style.fontSize = '12px';
+        audioMenu.appendChild(empty);
+        return;
+      }
+
+      tracks.forEach((track, index) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.textContent = track.name || track.lang || `Audio ${index + 1}`;
+
+        if (index === hls.audioTrack) {
+          item.classList.add('active');
+        }
+
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          video.muted = false;
+          if (video.volume === 0) video.volume = 1;
+          hls.audioTrack = index;
+          renderHlsAudioTracks(hls);
+          audioMenu.classList.remove('open');
+        });
+
+        audioMenu.appendChild(item);
+      });
+    }
+
+    function renderNativeAudioTracks() {
+      audioMenu.innerHTML = '';
+      const list = video.audioTracks ? Array.from(video.audioTracks) : [];
+
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.textContent = 'Use player controls for audio';
+        empty.style.padding = '6px 10px';
+        empty.style.fontSize = '12px';
+        audioMenu.appendChild(empty);
+        return;
+      }
+
+      list.forEach((track, index) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.textContent = track.label || track.language || `Audio ${index + 1}`;
+
+        if (track.enabled) {
+          item.classList.add('active');
+        }
+
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          video.muted = false;
+          if (video.volume === 0) video.volume = 1;
+          Array.from(video.audioTracks).forEach((t, i) => {
+            t.enabled = i === index;
+          });
+          renderNativeAudioTracks();
+          audioMenu.classList.remove('open');
+        });
+
+        audioMenu.appendChild(item);
+      });
+    }
+
+    function initHlsJsMode() {
+      playbackMode = 'hlsjs';
+      audioBtn.style.display = '';
+      fsBtn.style.right = '84px';
+
+      const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: false
+      });
+      hlsInstance = hls;
+      window.__hlsInstance = hls;
+
+      hls.loadSource(masterUrl);
+      hls.attachMedia(video);
+
+      const syncTracks = () => renderHlsAudioTracks(hls);
+      hls.on(Hls.Events.MANIFEST_PARSED, syncTracks);
+      hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, syncTracks);
+      hls.on(Hls.Events.AUDIO_TRACK_SWITCHED, syncTracks);
+
+      hls.on(Hls.Events.ERROR, (event, data) => {
+        if (data.fatal) {
+          console.error('Fatal HLS error:', data.type, data.details);
+          if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+            hls.startLoad();
+          } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+            hls.recoverMediaError();
+          }
+        }
+      });
+    }
+
+    function initNativeHlsMode() {
+      playbackMode = 'native';
+      audioBtn.style.display = '';
+      fsBtn.style.right = '84px';
+      video.src = masterUrl;
+
+      if (video.audioTracks) {
+        video.audioTracks.addEventListener('change', renderNativeAudioTracks);
+      }
+    }
+
+    audioBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (playbackMode === 'hlsjs' && hlsInstance) {
+        renderHlsAudioTracks(hlsInstance);
+        audioMenu.classList.toggle('open');
+      } else if (playbackMode === 'native') {
+        renderNativeAudioTracks();
+        audioMenu.classList.toggle('open');
+      }
+    });
+
+    document.addEventListener('click', () => {
+      audioMenu.classList.remove('open');
+    });
+
+    function isContainerFullscreen() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function toggleExpandedFallback() {
+      isExpandedFallback = !isExpandedFallback;
+      wrap.classList.toggle('expanded-fallback', isExpandedFallback);
+    }
+
+    async function handleFullscreenClick() {
+      if (isExpandedFallback) {
+        toggleExpandedFallback();
+        return;
+      }
+
+      if (playbackMode === 'native' && typeof video.webkitEnterFullscreen === 'function') {
+        try {
+          video.webkitEnterFullscreen();
+          return;
+        } catch (err) {
+          toggleExpandedFallback();
+          return;
+        }
+      }
+
+      const canUseFullscreenApi =
+        Boolean(wrap.requestFullscreen || wrap.webkitRequestFullscreen) &&
+        document.fullscreenEnabled !== false;
+
+      if (!canUseFullscreenApi) {
+        toggleExpandedFallback();
+        return;
+      }
+
+      try {
+        if (!isContainerFullscreen()) {
+          if (wrap.requestFullscreen) {
+            await wrap.requestFullscreen();
+          } else if (wrap.webkitRequestFullscreen) {
+            wrap.webkitRequestFullscreen();
+          }
+        } else if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if (document.webkitExitFullscreen) {
+          document.webkitExitFullscreen();
+        }
+      } catch (err) {
+        toggleExpandedFallback();
+      }
+    }
+
+    fsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      handleFullscreenClick();
+    });
+
+    if (window.Hls && Hls.isSupported()) {
+      initHlsJsMode();
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      initNativeHlsMode();
+    } else {
+      audioBtn.style.display = 'none';
+      fsBtn.style.right = '14px';
+      console.error('HLS is not supported in this browser.');
+    }
+  </script>
+</body>
+</html>
