@@ -10,7 +10,7 @@
 #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="group_audio",NAME="Magyar",DEFAULT=NO,LANGUAGE="hu",CHANNELS="2",URI="stream_Magyar.m3u8"
 #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="group_audio",NAME="Italiano",DEFAULT=NO,LANGUAGE="it",CHANNELS="2",URI="stream_Italiano.m3u8"
 #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="group_audio",NAME="한국어",DEFAULT=NO,LANGUAGE="ko",CHANNELS="2",URI="stream_Korean.m3u8"
-#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="group_audio",NAME="Português (Brazil)",DEFAULT=NO,LANGUAGE="pt-BR",CHANNELS="2",URI="stream_Portuguese-Brazil.m3u8"
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="group_audio",NAME="Português (Brasil)",DEFAULT=NO,LANGUAGE="pt-BR",CHANNELS="2",URI="stream_Portuguese-Brazil.m3u8"
 #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="group_audio",NAME="Română",DEFAULT=NO,LANGUAGE="ro",CHANNELS="2",URI="stream_Română.m3u8"
 #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="group_audio",NAME="Русский — CORWN",DEFAULT=NO,LANGUAGE="ru",CHANNELS="2",URI="stream_Russian-CORWN.m3u8"
 #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="group_audio",NAME="Русский — The Kitchen",DEFAULT=NO,LANGUAGE="ru",CHANNELS="2",URI="stream_Russian-TheKitchen.m3u8"
