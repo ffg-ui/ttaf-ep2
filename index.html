@@ -172,6 +172,8 @@
 
         item.addEventListener('click', (e) => {
           e.stopPropagation();
+          video.muted = false;
+          if (video.volume === 0) video.volume = 1;
           hls.audioTrack = index;
           renderAudioTracks(hls);
           audioMenu.classList.remove('open');
@@ -233,10 +235,13 @@
       }
     });
 
-    if (video.canPlayType('application/vnd.apple.mpegurl')) {
-      video.src = masterUrl;
-    } else if (window.Hls && Hls.isSupported()) {
-      const hls = new Hls();
+    if (window.Hls && Hls.isSupported()) {
+      const hls = new Hls({
+        enableWorker: true,
+        lowLatencyMode: false
+      });
+      window.__hlsInstance = hls;
+
       hls.loadSource(masterUrl);
       hls.attachMedia(video);
 
@@ -255,8 +260,10 @@
           }
         }
       });
+    } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+      video.src = masterUrl;
     } else {
-      console.error('HLS is not supported or hls.min.js did not load.');
+      console.error('HLS is not supported in this browser.');
     }
   </script>
 </body>
